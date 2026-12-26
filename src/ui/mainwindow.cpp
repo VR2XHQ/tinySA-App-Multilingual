@@ -324,7 +324,10 @@ void MainWindow::onConnected(const DeviceInfo &info)
     ui->connectButton->setChecked(true);
     ui->connectButton->setText(trx("Disconnect"));
     ui->portCombo->setEnabled(false);
-    ui->deviceLabel->setText(info.title());
+    // Model, hardware and firmware in the toolbar; elided with an ellipsis when the toolbar is
+    // narrow, with the untruncated title on the tooltip.
+    setDeviceLabel(info.title());
+    ui->deviceLabel->setToolTip(info.title());
     setWindowTitle("tinySA-App - " + info.title());
     ui->deviceRangeButton->setEnabled(info.deviceGrid.points > 1);
     applyModel(info.model);
@@ -338,6 +341,22 @@ void MainWindow::onConnected(const DeviceInfo &info)
         ui->scanButton->setChecked(false);  // click() below must flip it to "on"
         ui->scanButton->click();
     }
+}
+
+// A longer model name (or a translated one) must end in an ellipsis instead of being sliced by
+// whatever width the toolbar happens to give the label.
+void MainWindow::setDeviceLabel(const QString &full)
+{
+    m_deviceLabelText = full;
+    const int room = std::max(0, ui->deviceLabel->contentsRect().width());
+    ui->deviceLabel->setText(ui->deviceLabel->fontMetrics().elidedText(full, Qt::ElideRight, room));
+}
+
+void MainWindow::resizeEvent(QResizeEvent *e)
+{
+    QMainWindow::resizeEvent(e);
+    if (!m_deviceLabelText.isEmpty())
+        setDeviceLabel(m_deviceLabelText);
 }
 
 void MainWindow::onDisconnected(const QString &reason)

@@ -8,6 +8,7 @@
 #include "firmwaredialog.h"
 #include "markermodel.h"
 #include "screenview.h"
+#include "i18n.h"
 #include "screenwindow.h"
 #include <QApplication>
 #include <QMenu>
@@ -115,6 +116,8 @@ std::optional<QString> MainWindow::testQuery(const QString &name)
     if (name == "csv.decimalcomma") return m_settings.csv.decimalComma ? "1" : "0";
     if (name == "csv.mhz") return m_settings.csv.mhz ? "1" : "0";
     if (name == "scheme") return num(m_settings.colorScheme);
+    if (name == "text.clipped")  // translations that no longer fit their widget
+        return clippedTexts(this).join('\n');
     if (name == "screen.width") return num(m_screen->view()->image().width());
     if (name == "screen.updates") return num(m_screen->updates());
     if (name.startsWith("screen.pixel@")) {  // screen.pixel@x,y -> #rrggbb as shown (inverted or not)

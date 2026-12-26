@@ -159,7 +159,7 @@ const QHash<QString, QString> &dictZh()
         {QStringLiteral("Center"), QStringLiteral("中心")},
         {QStringLiteral("Points"), QStringLiteral("点数")},
         {QStringLiteral("Sweep the range that was set on the tinySA itself"), QStringLiteral("扫描在 tinySA 本机上设置的频率范围")},
-        {QStringLiteral("From tinySA"), QStringLiteral("来自 tinySA")},
+        {QStringLiteral("From tinySA"), QStringLiteral("取自设备")},
         {QStringLiteral("Sweep continuously (Esc stops)"), QStringLiteral("连续扫描（Esc 停止）")},
         {QStringLiteral("Scan"), QStringLiteral("扫描")},
         {QStringLiteral("Sweep once"), QStringLiteral("扫描一次")},
@@ -353,6 +353,10 @@ const QHash<QString, QString> &dictZh()
         {QStringLiteral("bootloader: {0}"), QStringLiteral("bootloader：{0}")},
         {QStringLiteral("the bootloader stays busy"), QStringLiteral("bootloader 一直处于忙状态")},
         {QStringLiteral("the image does not fit the flash (0x{0})"), QStringLiteral("镜像超出 Flash 范围（0x{0}）")},
+        {QStringLiteral(", {0} ppb"), QStringLiteral("，{0} ppb")},
+        {QStringLiteral("{0}\nOutput {1} to {2}, {3} to {4} dBm\n{5}"), QStringLiteral("{0}\n输出 {1} 到 {2}，{3} 到 {4} dBm\n{5}")},
+        {QStringLiteral("Its frequency is {0} ppb off this tinySA's: corrected"), QStringLiteral("其频率相对本机偏差 {0} ppb：已修正")},
+        {QStringLiteral("Its frequency error is measured at the first tracking sweep"), QStringLiteral("其频率误差在第一次跟踪扫描时测量")},
     };
     return d;
 }

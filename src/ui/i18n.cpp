@@ -331,3 +331,36 @@ void retranslateWidgets(QWidget *root)
     for (QAction *a : root->findChildren<QAction *>())
         applyText(a, a->text(), [a](const QString &s) { a->setText(s); });
 }
+
+QStringList clippedTexts(QWidget *root)
+{
+    // Only what the user can see: a hidden page or a closed dialog has no clipping to show.
+    const auto shown = [](QWidget *w) {
+        for (QWidget *p = w; p; p = p->parentWidget())
+            if (p->isHidden())
+                return false;
+        return true;
+    };
+    QStringList out;
+    const auto check = [&](QWidget *w, const QString &text) {
+        if (text.isEmpty() || text.contains('\n') || !shown(w))
+            return;  // a multi-line label wraps instead of clipping
+        if (auto *l = qobject_cast<QLabel *>(w); l && l->wordWrap())
+            return;
+        const int need = w->fontMetrics().horizontalAdvance(text);
+        const int have = w->contentsRect().width();
+        if (need > have * 1.15 + 4)  // clearly cut, not a couple of pixels of slack
+            out << QString("%1: \"%2\" wants %3 px, got %4")
+                       .arg(w->objectName().isEmpty() ? QString(w->metaObject()->className()) : w->objectName(), text)
+                       .arg(need)
+                       .arg(have);
+    };
+    for (QWidget *w : root->findChildren<QWidget *>()) {
+        if (auto *l = qobject_cast<QLabel *>(w))
+            check(w, l->text());
+        else if (auto *b = qobject_cast<QAbstractButton *>(w))
+            check(w, b->text());
+        // combos size themselves to their items and group boxes to their children: not text clipping
+    }
+    return out;
+}

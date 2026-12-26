@@ -32,6 +32,11 @@ QString trx(const QString &en);
 // Same, then substitute {0}, {1} … placeholders (for composed sentences).
 QString trArgs(const QString &en, const QStringList &args);
 
+// Widgets whose text no longer fits after translation ("objectName: text" for each). Long
+// translations get clipped by fixed-width combos, buttons and labels; this makes that visible
+// from a test script instead of only on a screenshot.
+QStringList clippedTexts(QWidget *root);
+
 // Walk a widget tree and (re)apply the translation to static texts: widget texts, group-box
 // titles, tab labels, combo items, table headers, menu actions, tooltips and window titles.
 void retranslateWidgets(QWidget *root);

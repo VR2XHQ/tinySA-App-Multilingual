@@ -96,11 +96,13 @@ void MainWindow::showTrackerLabel()
     ui->trackerLabel->setText(trArgs("{0} {1}, to {2}{3}",
                                      {info.model->name, info.hardware, formatHz(l.maxHz, 1e6),
                                       ppb ? trArgs(", {0} ppb", {QString::number(std::lround(*ppb))}) : QString()}));
-    ui->trackerLabel->setToolTip(QString("%1\nOutput %2 to %3, %4 to %5 dBm\n%6")
-                                     .arg(info.title(), formatHz(l.minHz, 1e3), formatHz(l.maxHz, 1e6))
-                                     .arg(l.minDbm).arg(l.maxDbm)
-                                     .arg(ppb ? QString("Its frequency is %1 ppb off this tinySA's: corrected").arg(*ppb, 0, 'f', 0)
-                                              : QString("Its frequency error is measured at the first tracking sweep")));
+    ui->trackerLabel->setToolTip(
+        trArgs("{0}\nOutput {1} to {2}, {3} to {4} dBm\n{5}",
+               {info.title(), formatHz(l.minHz, 1e3), formatHz(l.maxHz, 1e6), QString::number(l.minDbm),
+                QString::number(l.maxDbm),
+                ppb ? trArgs("Its frequency is {0} ppb off this tinySA's: corrected",
+                             {QString::number(*ppb, 'f', 0)})
+                    : trx("Its frequency error is measured at the first tracking sweep")}));
 }
 
 void MainWindow::showTrack(const TrackConfig &t)

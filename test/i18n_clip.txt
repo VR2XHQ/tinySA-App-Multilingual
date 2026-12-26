@@ -1,0 +1,17 @@
+# 汉化后文本是否被控件宽度裁切（text.clipped 需要窗口可见，所以逐个打开再查）
+waitfor connected == 1 20000
+dump text.clipped clip_main.txt
+click actionSettings
+dump text.clipped clip_settings.txt
+click settingsOk
+click actionFirmware
+dump text.clipped clip_firmware.txt
+click actionConsole
+click actionBattery
+click actionScreen
+waitfor screen.updates >= 1 15000
+dump text.clipped clip_tools.txt
+click generatorButton
+waitfor activity == generator 15000
+dump text.clipped clip_generator.txt
+click analyzerButton

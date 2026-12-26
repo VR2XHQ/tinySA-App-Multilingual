@@ -39,9 +39,11 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *e) override;
+    void resizeEvent(QResizeEvent *e) override;
 
 private:
     void refreshPorts();
+    void setDeviceLabel(const QString &full);  // elides to the room the toolbar has
     void onConnectClicked(bool checked);
     void onConnected(const DeviceInfo &info);
     void onDisconnected(const QString &reason);
@@ -104,6 +106,7 @@ private:
     int m_sweeps = 0, m_sweepsMark = 0;
     QElapsedTimer m_cycle;
     double m_cycleMs = 0, m_sweepMs = 0;  // last sweep-to-sweep time, last sweep duration
+    QString m_deviceLabelText;  // what the toolbar label would say if it had the room
     QStringList m_sent;      // commands sent to the unit (console + tests)
     QStringList m_trackerSent;  // commands sent to the tracking generator (tests)
     QStringList m_messages;  // status messages from the session (tests)
