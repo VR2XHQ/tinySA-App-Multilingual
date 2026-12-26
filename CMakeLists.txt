@@ -51,6 +51,7 @@ endif()
 add_library(tinysa_dfu STATIC
     src/dfu/dfufile.cpp
     src/dfu/dfuse.cpp
+    src/dfu/dfutext.cpp
     src/dfu/dfuusb.cpp          # Windows: SetupAPI + WinUSB (empty elsewhere)
     src/dfu/dfuusb_libusb.cpp   # Linux/BSD: libusb-1.0 (empty on Windows)
     src/dfu/firmwareupdater.cpp

@@ -1,0 +1,4 @@
+17:26:08 正在向已连接的 tinySA 发送 'reset dfu'
+17:26:09 找到 STM32  BOOTLOADER (libusb driver)
+17:26:10 已打开 STM32  BOOTLOADER (libusb driver)
+17:26:10 tinySA 正在启动新固件

@@ -1,7 +1,13 @@
 waitfor connected == 1 20000
-click actionScreen
-waitfor screen.updates >= 1 15000
-set remoteCheck 1
-waitfor screen.updates >= 4 20000
-shotw screenWindow o_remote.png
+click scanButton
+waitfor sweeps >= 2 20000
+click actionFirmware
+click enterDfuButton
+waitfor dfu.devices >= 1 20000
+do dfuleave
+waitfor dfu.devices == 0 20000
+waitfor connected == 1 30000
+waitfor scan == 2 20000
+waitfor sweeps.new >= 2 25000
+shot resume_scan.png
 RESULT: PASS

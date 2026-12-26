@@ -1,0 +1,13 @@
+# 进 DFU 前正在连续扫描 → 退出 DFU 后应自动重连并接着扫描
+waitfor connected == 1 20000
+click scanButton
+waitfor sweeps >= 2 20000
+click actionFirmware
+click enterDfuButton
+waitfor dfu.devices >= 1 20000
+do dfuleave
+waitfor dfu.devices == 0 20000
+waitfor connected == 1 30000
+waitfor scan == 2 20000
+waitfor sweeps.new >= 2 25000
+shot resume_scan.png

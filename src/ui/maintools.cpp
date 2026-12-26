@@ -12,6 +12,9 @@
 #include <QStyleHints>
 #include "ui_mainwindow.h"
 #include <QSettings>
+#include <QFileInfo>
+#include <QTimer>
+#include <memory>
 
 void MainWindow::setupTools()
 {
@@ -62,7 +65,38 @@ void MainWindow::setupTools()
     m_firmwareDialog = new FirmwareDialog(this);
     m_firmwareDialog->setObjectName("firmwareDialog");
     connect(ui->actionFirmware, &QAction::triggered, this, [this] { showTool(m_firmwareDialog); });
-    connect(m_firmwareDialog, &FirmwareDialog::enterDfuRequested, this, [this] { m_session.send("reset dfu"); });
+    connect(m_firmwareDialog, &FirmwareDialog::enterDfuRequested, this, [this] {
+        m_scanBeforeDfu = m_session.scanMode();  // the unit restarts, so remember what it was doing
+        m_session.send("reset dfu");
+    });
+    // After "Leave DFU" the unit reboots and its serial port comes back a moment later: reconnect
+    // instead of leaving the user on a disconnected window (refreshPorts() never reconnects).
+    connect(m_firmwareDialog, &FirmwareDialog::dfuLeft, this, [this] {
+        const QString wanted = QFileInfo(m_settings.port).fileName();
+        auto tries = std::make_shared<int>(0);
+        auto *poll = new QTimer(this);
+        poll->setInterval(400);
+        connect(poll, &QTimer::timeout, this, [this, wanted, tries, poll] {
+            refreshPorts();
+            int at = ui->portCombo->findData(wanted);
+            if (at < 0) {  // the port number may differ; take the only tinySA port instead
+                for (int i = 0; i < ui->portCombo->count() && at < 0; ++i)
+                    if (ui->portCombo->itemText(i).endsWith(" - tinySA"))
+                        at = i;
+            }
+            if (at >= 0) {
+                poll->stop();
+                poll->deleteLater();
+                if (m_scanBeforeDfu == DeviceLink::Continuous)  // resume what the unit was doing
+                    m_resumeScan = true;
+                connectTo(ui->portCombo->itemData(at).toString());
+            } else if (++*tries > 30) {  // ~12 s; the user can still connect by hand
+                poll->stop();
+                poll->deleteLater();
+            }
+        });
+        poll->start();
+    });
     connect(&m_session, &Session::connected, m_firmwareDialog, [this] { m_firmwareDialog->setConnected(true); });
     connect(&m_session, &Session::disconnected, m_firmwareDialog, [this] { m_firmwareDialog->setConnected(false); });
 

@@ -25,6 +25,7 @@ public:
 
 signals:
     void enterDfuRequested();
+    void dfuLeft();  // "Leave DFU" succeeded: the unit is rebooting into its firmware
 
 protected:
     void showEvent(QShowEvent *e) override;
@@ -36,10 +37,13 @@ private:
     void log(const QString &line);
     const DfuDevice *device() const;
 
+    enum class Op { None, Write, Read, Leave };
+    Op m_op = Op::None;  // what the running DFU job does, so "finished" can tell a leave
+
     std::unique_ptr<Ui::FirmwareDialog> ui;
     QThread m_thread;
     FirmwareUpdater *m_worker;
     QList<DfuDevice> m_devices;
     QTimer m_poll;
-    bool m_busy = false, m_canEnterDfu = false;
+    bool m_busy = false, m_canEnterDfu = false, m_dfuSeen = false;
 };

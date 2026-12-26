@@ -1,5 +1,6 @@
 #include "firmwaredialog.h"
 #include "ui_firmwaredialog.h"
+#include "dfutext.h"
 #include "i18n.h"
 #include <QDateTime>
 #include <QFileDialog>
@@ -15,30 +16,38 @@ FirmwareDialog::FirmwareDialog(QWidget *parent)
     connect(&m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
     m_thread.start();
 
+    // the DFU library knows nothing about the UI language: hand it i18n's translator
+    setDfuTextTranslator([](const QString &en, const QStringList &args) { return trArgs(en, args); });
+
     connect(m_worker, &FirmwareUpdater::progress, this, [this](int p, const QString &step) {
         ui->dfuProgress->setValue(p);
-        ui->dfuProgress->setFormat(step + " %p%");
+        ui->dfuProgress->setFormat(trx(step) + " %p%");
     });
     connect(m_worker, &FirmwareUpdater::log, this, &FirmwareDialog::log);
     connect(m_worker, &FirmwareUpdater::finished, this, [this](bool ok, const QString &message) {
-        log((ok ? "" : "ERROR: ") + message);
+        log((ok ? "" : "ERROR: ") + trx(message));
+        const bool left = ok && m_op == Op::Leave;
+        m_op = Op::None;
         setBusy(false);
         refresh();
+        if (left)
+            emit dfuLeft();  // the unit reboots into its firmware; let the main window reconnect
     });
 
     connect(ui->enterDfuButton, &QPushButton::clicked, this, [this] {
-        log("Sending 'reset dfu' to the connected tinySA");
+        log(trx("Sending 'reset dfu' to the connected tinySA"));
         emit enterDfuRequested();
+        m_dfuSeen = false;  // the warning below only makes sense when no device ever showed up
         QTimer::singleShot(10000, this, [this] {  // older tinySA Ultra firmware only restarts
             refresh();
-            if (m_devices.isEmpty())
-                log("No tinySA in DFU mode appeared. Older tinySA Ultra firmware restarts normally on "
-                    "'reset dfu': switch it off, hold the jog switch pressed and switch it on.");
+            if (m_devices.isEmpty() && !m_dfuSeen)
+                log(trx("No tinySA in DFU mode appeared. Older tinySA Ultra firmware restarts normally "
+                        "on 'reset dfu': switch it off, hold the jog switch pressed and switch it on."));
         });
     });
     connect(ui->browseFirmwareButton, &QPushButton::clicked, this, [this] {
-        const QString path = QFileDialog::getOpenFileName(this, "Firmware file", ui->firmwareEdit->text(),
-                                                          "Firmware (*.bin *.hex *.dfu);;All files (*)");
+        const QString path = QFileDialog::getOpenFileName(this, trx("Firmware file"), ui->firmwareEdit->text(),
+                                                          trx("Firmware (*.bin *.hex *.dfu);;All files (*)"));
         if (!path.isEmpty())
             ui->firmwareEdit->setText(path);
     });
@@ -46,11 +55,11 @@ FirmwareDialog::FirmwareDialog(QWidget *parent)
         const DfuDevice *d = device();
         const QString file = ui->firmwareEdit->text();
         if (!d || !QFileInfo::exists(file)) {
-            log("Choose a DFU device and an existing firmware file first");
+            log(trx("Choose a DFU device and an existing firmware file first"));
             return;
         }
-        if (QMessageBox::question(this, "Firmware update",
-                                  "Write " + QFileInfo(file).fileName() + " to the tinySA?")
+        if (QMessageBox::question(this, trx("Firmware update"),
+                                  trArgs("Write {0} to the tinySA?", {QFileInfo(file).fileName()}))
             == QMessageBox::Yes)
             startWrite(file, ui->verifyCheck->isChecked());
     });
@@ -81,6 +90,7 @@ bool FirmwareDialog::startWrite(const QString &file, bool verify)
     if (!d || m_busy)
         return false;
     setBusy(true);
+    m_op = Op::Write;
     QMetaObject::invokeMethod(m_worker, [w = m_worker, dev = *d, file, verify] { w->write(dev, file, verify); });
     return true;
 }
@@ -91,6 +101,7 @@ bool FirmwareDialog::startRead(const QString &file)
     if (!d || m_busy)
         return false;
     setBusy(true);
+    m_op = Op::Read;
     QMetaObject::invokeMethod(m_worker, [w = m_worker, dev = *d, file] { w->read(dev, file); });
     return true;
 }
@@ -101,6 +112,7 @@ bool FirmwareDialog::startLeave()
     if (!d || m_busy)
         return false;
     setBusy(true);
+    m_op = Op::Leave;
     QMetaObject::invokeMethod(m_worker, [w = m_worker, dev = *d] { w->leave(dev); });
     return true;
 }
@@ -153,10 +165,12 @@ void FirmwareDialog::refresh()
     if (was == now)
         return;
     m_devices = found;
+    if (!m_devices.isEmpty())
+        m_dfuSeen = true;
     ui->dfuDeviceCombo->clear();
     for (const DfuDevice &d : m_devices) {
         ui->dfuDeviceCombo->addItem(d.label());
-        log("Found " + d.label());
+        log(trArgs("Found {0}", {d.label()}));
     }
     retranslateWidgets(ui->dfuDeviceCombo);
     if (!m_devices.isEmpty())  // with a placeholder text Qt does not select the first item

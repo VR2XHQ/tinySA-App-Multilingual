@@ -333,6 +333,11 @@ void MainWindow::onConnected(const DeviceInfo &info)
     ui->analyzerButton->setEnabled(true);
     ui->generatorButton->setEnabled(true);
     ui->firmwareWarningLabel->setVisible(info.directCommandRace());
+    if (m_resumeScan) {  // back from DFU: pick the scan up where it was left
+        m_resumeScan = false;
+        ui->scanButton->setChecked(false);  // click() below must flip it to "on"
+        ui->scanButton->click();
+    }
 }
 
 void MainWindow::onDisconnected(const QString &reason)

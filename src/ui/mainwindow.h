@@ -96,6 +96,8 @@ private:
     QTimer m_portPoll;
     QStringList m_portNames;
     bool m_simulators;
+    int m_scanBeforeDfu = DeviceLink::Off;  // scan mode when the unit was sent to DFU
+    bool m_resumeScan = false;              // restart that scan once the unit is back
     QLabel *m_stepLabel, *m_sweepsLabel, *m_avgLabel, *m_rateLabel, *m_batteryLabel;
     QLabel *m_genLabel = nullptr;
     QList<QShortcut *> m_analyzerShortcuts;  // off on the generator page (its fields take the keys)

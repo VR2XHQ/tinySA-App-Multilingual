@@ -1,0 +1,11 @@
+# 中文固件页 + 退出 DFU 后自动重连（官方 v1.4-366 的 reset dfu 可用，可一键往返）
+waitfor connected == 1 20000
+click actionFirmware
+shotw firmwareDialog fw_zh.png
+click enterDfuButton
+waitfor dfu.devices >= 1 20000
+do dfuleave
+waitfor dfu.devices == 0 20000
+waitfor connected == 1 30000
+shot ar_main.png
+dump dfu.log ar_log.txt
