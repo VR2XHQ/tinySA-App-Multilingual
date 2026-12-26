@@ -1,0 +1,13 @@
+# 官方 v1.4-366 下的功能冒烟：扫描 / 电池 / 控制台 / 设置页 / 屏幕
+waitfor connected == 1 20000
+click scanButton
+waitfor sweeps >= 3 20000
+shot o_main.png
+click actionBattery
+waitfor battery.samples >= 1 20000
+shotw batteryWindow o_battery.png
+click actionConsole
+shotw consoleWindow o_console.png
+click actionSettings
+shotw settingsDialog o_settings.png
+dump console.log o_console.txt

@@ -1,0 +1,13 @@
+# 设备已在 DFU，则先离开；随后用固件页「进入 DFU」按钮再进一次，验证 reset dfu 在 v1.4-366 上可用
+click actionFirmware
+waitfor dfu.devices >= 1 20000
+do dfuleave
+waitfor dfu.devices == 0 20000
+waitfor connected == 1 25000
+click enterDfuButton
+waitfor dfu.devices >= 1 20000
+do dfuleave
+waitfor dfu.devices == 0 20000
+waitfor connected == 1 25000
+dump version rt_version.txt
+shot rt_main.png

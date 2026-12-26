@@ -1,0 +1,8 @@
+# 官方 v1.4-366：验证固件页「进入 DFU」按钮（reset dfu）真的能进 DFU，再 dfuleave 回来
+waitfor connected == 1 20000
+click actionFirmware
+click enterDfuButton
+waitfor dfu.devices >= 1 20000
+dump dfu.log enter_log.txt
+do dfuleave
+waitfor dfu.devices == 0 20000

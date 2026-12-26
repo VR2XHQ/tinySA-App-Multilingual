@@ -1,0 +1,7 @@
+# 官方固件下打开屏幕窗口并勾选「实时远程控制」，验证连续抓屏
+waitfor connected == 1 20000
+click actionScreen
+waitfor screen.updates >= 1 15000
+set remoteCheck 1
+waitfor screen.updates >= 4 20000
+shotw screenWindow o_remote.png

@@ -1,0 +1,11 @@
+# 前提：设备已在 DFU 模式（0483:df11）；此脚本把官方 tinySA4 v1.4-366 写入 Ultra
+click actionFirmware
+waitfor dfu.devices >= 1 20000
+do dfuread fw/before_official_flash.bin
+waitfor dfu.busy == 0 90000
+do dfuwrite fw/tinySA4_v1.4-366-g5bec51b.bin
+waitfor dfu.busy == 0 180000
+dump dfu.log write_log.txt
+do dfuleave
+waitfor dfu.busy == 0 20000
+dump dfu.log leave_log.txt

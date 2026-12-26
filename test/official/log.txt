@@ -1,0 +1,7 @@
+waitfor connected == 1 20000
+click actionScreen
+waitfor screen.updates >= 1 15000
+set remoteCheck 1
+waitfor screen.updates >= 4 20000
+shotw screenWindow o_remote.png
+RESULT: PASS

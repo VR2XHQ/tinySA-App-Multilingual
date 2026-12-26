@@ -1,0 +1,5 @@
+waitfor connected == 1 15000
+click actionScreen
+waitfor screen.updates >= 2 10000
+shotw screenWindow official_screenwin.png
+dump screen.width off_scr_width.txt

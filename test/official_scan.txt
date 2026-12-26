@@ -1,0 +1,8 @@
+waitfor connected == 1 15000
+click scanButton
+waitfor sweeps >= 2 15000
+shot official_scan.png
+dump version off_version.txt
+click actionScreen
+waitfor screen.updates >= 1 8000
+shot official_screen.png
