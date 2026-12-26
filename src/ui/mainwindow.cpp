@@ -10,6 +10,7 @@
 #include <QCloseEvent>
 #include <QLabel>
 #include <QMessageBox>
+#include <QFileInfo>
 #include <QSerialPortInfo>
 #include <QSettings>
 #include <QShortcut>
@@ -249,7 +250,8 @@ void MainWindow::refreshPorts()
     QStringList names;
     for (const auto &p : ports)
         names << p.portName();
-    const QString connectedPort = m_session.device().port, trackerPort = m_session.tracker().port;
+    const auto bare = [](const QString &p) { return p.startsWith(QLatin1String("/dev/")) ? QFileInfo(p).fileName() : p; };
+    const QString connectedPort = bare(m_session.device().port), trackerPort = bare(m_session.tracker().port);
     if (m_session.isConnected() && !connectedPort.startsWith("sim:") && !names.contains(connectedPort)) {
         m_session.disconnectDevice();  // unplugged; the serial error may come later or never
         statusBar()->showMessage(trx("tinySA unplugged"), 5000);
@@ -291,9 +293,11 @@ void MainWindow::refreshPorts()
 
 void MainWindow::connectTo(const QString &port)
 {
-    int at = ui->portCombo->findData(port);
+    // The list holds QSerialPortInfo::portName() ("ttyACM1", "COM7"), so accept a device path too.
+    const QString name = port.startsWith(QLatin1String("/dev/")) ? QFileInfo(port).fileName() : port;
+    int at = ui->portCombo->findData(name);
     if (at < 0) {
-        ui->portCombo->addItem(port, port);
+        ui->portCombo->addItem(name, name);
         at = ui->portCombo->count() - 1;
     }
     ui->portCombo->setCurrentIndex(at);

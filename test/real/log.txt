@@ -1,0 +1,6 @@
+waitfor connected == 1
+click onceButton
+waitfor sweeps >= 1
+click generatorButton
+shot real_generator.png
+RESULT: PASS

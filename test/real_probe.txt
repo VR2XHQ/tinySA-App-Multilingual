@@ -1,0 +1,9 @@
+waitfor connected == 1
+click onceButton
+waitfor sweeps >= 1
+shot real_main.png
+click actionSettings
+shotw settingsDialog real_settings.png
+click settingsOk
+click actionConsole
+shotw consoleWindow real_console.png
