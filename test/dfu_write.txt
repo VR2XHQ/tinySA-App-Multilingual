@@ -1,0 +1,8 @@
+click actionFirmware
+waitfor dfu.devices >= 1 20000
+do dfuwrite fw/SpecStik-Ultra-0.8.5-test-zh.bin
+waitfor dfu.busy == 0 180000
+dump dfu.log write_log.txt
+do dfuleave
+waitfor dfu.busy == 0 20000
+dump dfu.log leave_log.txt

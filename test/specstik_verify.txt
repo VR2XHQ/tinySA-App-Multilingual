@@ -1,0 +1,6 @@
+waitfor connected == 1 15000
+shot specstik_main.png
+click actionScreen
+shotw screenWindow specstik_screen.png
+click actionSettings
+shotw settingsDialog specstik_settings.png

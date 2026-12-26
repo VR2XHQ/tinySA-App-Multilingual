@@ -1,0 +1,4 @@
+waitfor connected == 1 15000
+click scanButton
+waitfor sweeps >= 2 15000
+shot specstik_scan.png

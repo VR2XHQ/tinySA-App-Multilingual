@@ -1,0 +1,8 @@
+# 前提：tinySA 已在 DFU 模式（0483:df11），设备已被 udev 放开
+click actionFirmware
+waitfor dfu.devices >= 1 30000
+do dfuread fw/orig_flash_backup.bin
+waitfor dfu.busy == 0 60000
+do dfuwrite fw/SpecStik-Ultra-0.8.5-test-zh.bin
+waitfor dfu.busy == 0 180000
+dump dfu.log dfu_log.txt

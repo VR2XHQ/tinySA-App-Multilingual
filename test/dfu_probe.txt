@@ -1,0 +1,6 @@
+click actionFirmware
+waitfor dfu.devices >= 1 10000
+dump dfu.log a.txt
+do dfuread fw/probe.bin
+wait 4000
+dump dfu.log b.txt

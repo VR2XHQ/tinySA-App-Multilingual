@@ -96,14 +96,17 @@ QString productName(libusb_device_handle *handle, int productString)
 
 class LibusbTransport : public DfuTransport {
 public:
-    LibusbTransport(libusb_device_handle *handle, int interfaceNumber, const QString &layout)
-        : m_handle(handle), m_interface(interfaceNumber), m_layout(layout) {}
+    LibusbTransport(libusb_device_handle *handle, int interfaceNumber, const QString &layout,
+                    libusb_context *context)
+        : m_handle(handle), m_interface(interfaceNumber), m_layout(layout), m_context(context) {}
     ~LibusbTransport() override
     {
         if (m_handle) {
             libusb_release_interface(m_handle, m_interface);
             libusb_close(m_handle);
         }
+        if (m_context)  // the handle above belongs to it: exit only after closing
+            libusb_exit(m_context);
     }
 
     bool out(quint8 request, quint16 value, const QByteArray &data) override
@@ -139,6 +142,7 @@ private:
     libusb_device_handle *m_handle = nullptr;
     int m_interface = 0;
     QString m_layout;
+    libusb_context *m_context = nullptr;
 };
 
 } // namespace
@@ -231,10 +235,9 @@ std::unique_ptr<DfuTransport> openDfu(const DfuDevice &d, QString *error)
         }
 
         auto transport = std::unique_ptr<DfuTransport>(
-            new LibusbTransport(handle, iface, interfaceLayout(handle, istr)));
-        libusb_free_device_list(list, 1);
-        libusb_exit(ctx);
-        return transport;
+            new LibusbTransport(handle, iface, interfaceLayout(handle, istr), ctx));
+        libusb_free_device_list(list, 1);  // the open handle keeps the device alive
+        return transport;                 // ...and the transport now owns ctx
     }
     libusb_free_device_list(list, 1);
     libusb_exit(ctx);

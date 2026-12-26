@@ -1,0 +1,5 @@
+waitfor connected == 1 15000
+click actionScreen
+click captureButton
+wait 2500
+shotw screenWindow specstik_screen.png

@@ -1,0 +1,6 @@
+waitfor connected == 1
+click actionFirmware
+click enterDfuButton
+waitfor dfu.devices >= 1
+dfuread fw/orig_flash_backup.bin
+waitfor dfu.busy == 0
