@@ -1,5 +1,6 @@
 #include "firmwaredialog.h"
 #include "ui_firmwaredialog.h"
+#include "i18n.h"
 #include <QDateTime>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -157,6 +158,7 @@ void FirmwareDialog::refresh()
         ui->dfuDeviceCombo->addItem(d.label());
         log("Found " + d.label());
     }
+    retranslateWidgets(ui->dfuDeviceCombo);
     if (!m_devices.isEmpty())  // with a placeholder text Qt does not select the first item
         ui->dfuDeviceCombo->setCurrentIndex(0);
     setBusy(false);

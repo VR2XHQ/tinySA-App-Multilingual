@@ -1,5 +1,6 @@
 #include "consolewindow.h"
 #include "ui_consolewindow.h"
+#include "i18n.h"
 #include <QDateTime>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -111,13 +112,13 @@ void ConsoleWindow::runMacro(int i)
 void ConsoleWindow::editMacro(int i)
 {
     QDialog d(this);
-    d.setWindowTitle(QString("Macro %1").arg(i + 1));
+    d.setWindowTitle(trArgs("Macro {0}", {QString::number(i + 1)}));
     auto *form = new QFormLayout(&d);
     auto *name = new QLineEdit(m_names.value(i), &d);
     auto *cmds = new QPlainTextEdit(m_commands.value(i), &d);
-    cmds->setPlaceholderText("One command per line, e.g.\ncaloutput 10\nrbw 30");
-    form->addRow("Name", name);
-    form->addRow("Commands", cmds);
+    cmds->setPlaceholderText(trx("One command per line, e.g.\ncaloutput 10\nrbw 30"));
+    form->addRow(trx("Name"), name);
+    form->addRow(trx("Commands"), cmds);
     auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
     form->addRow(box);
     connect(box, &QDialogButtonBox::accepted, &d, &QDialog::accept);

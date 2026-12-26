@@ -1,5 +1,6 @@
 #include "screenwindow.h"
 #include "ui_screenwindow.h"
+#include "i18n.h"
 #include <QClipboard>
 #include <QDateTime>
 #include <QFileDialog>
@@ -53,7 +54,7 @@ void ScreenWindow::setScreen(const QImage &img)
 {
     ++m_updates;
     ui->screenView->setImage(img);
-    setWindowTitle(QString("tinySA screen %1 x %2").arg(img.width()).arg(img.height()));
+    setWindowTitle(trArgs("tinySA screen {0} x {1}", {QString::number(img.width()), QString::number(img.height())}));
 }
 
 void ScreenWindow::remoteEnded()

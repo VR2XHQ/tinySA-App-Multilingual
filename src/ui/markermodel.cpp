@@ -1,5 +1,6 @@
 #include "markermodel.h"
 #include "units.h"
+#include "i18n.h"
 #include <cmath>
 
 void MarkerModel::setReadings(const QList<MarkerReading> &rows, double resolutionHz, LevelUnit unit, bool normalized)
@@ -48,7 +49,7 @@ QVariant MarkerModel::headerData(int section, Qt::Orientation o, int role) const
 {
     static const char *kNames[Columns] = {"Marker", "Frequency", "Level", "Δ Frequency", "Δ Level"};
     if (o == Qt::Horizontal && role == Qt::DisplayRole && section >= 0 && section < Columns)
-        return QString::fromUtf8(kNames[section]);
+        return trx(QString::fromUtf8(kNames[section]));
     return {};
 }
 

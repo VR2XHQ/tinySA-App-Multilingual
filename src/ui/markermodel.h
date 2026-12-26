@@ -12,6 +12,8 @@ public:
     using QAbstractTableModel::QAbstractTableModel;
 
     void setReadings(const QList<MarkerReading> &rows, double resolutionHz, LevelUnit unit, bool normalized);
+    // Re-read the (translated) column headers after a language change.
+    void refreshHeaders() { emit headerDataChanged(Qt::Horizontal, 0, Columns - 1); }
 
     int rowCount(const QModelIndex &parent = {}) const override { return parent.isValid() ? 0 : int(m_rows.size()); }
     int columnCount(const QModelIndex &parent = {}) const override { return parent.isValid() ? 0 : Columns; }

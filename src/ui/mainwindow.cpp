@@ -5,6 +5,8 @@
 #include "consolewindow.h"
 #include "screenwindow.h"
 #include "ui_mainwindow.h"
+#include "i18n.h"
+#include "markermodel.h"
 #include <QCloseEvent>
 #include <QLabel>
 #include <QMessageBox>
@@ -29,8 +31,10 @@ MainWindow::MainWindow(bool simulators, const QString &settingsPath, QWidget *pa
     m_avgLabel->setToolTip("Sweeps in the average so far (restart with the button next to Avg)");
     m_rateLabel = new QLabel(this);
     m_batteryLabel = new QLabel(this);
-    for (QLabel *l : {m_sweepsLabel, m_avgLabel, m_rateLabel, m_batteryLabel})
+    for (QLabel *l : {m_sweepsLabel, m_avgLabel, m_rateLabel, m_batteryLabel}) {
+        l->setContentsMargins(6, 0, 6, 0);  // keep the run-together status fields apart
         statusBar()->addPermanentWidget(l);
+    }
 
     // --- sweep and device widgets -> session ---
     connect(ui->connectButton, &QPushButton::clicked, this, &MainWindow::onConnectClicked);
@@ -110,10 +114,11 @@ MainWindow::MainWindow(bool simulators, const QString &settingsPath, QWidget *pa
     connect(ui->actionRecord, &QAction::toggled, this, &MainWindow::setRecording);
     connect(ui->actionExit, &QAction::triggered, this, &QWidget::close);
     connect(ui->actionAbout, &QAction::triggered, this, [this] {
-        QMessageBox::about(this, tr("About tinySA-App"),
-                           QString("<b>tinySA-App %1</b><p>PC software for the tinySA spectrum analyzers.</p>"
-                                   "<p>GPL-3.0-or-later. Built with Qt %2 and QCustomPlot.</p>")
-                               .arg(QCoreApplication::applicationVersion(), qVersion()));
+        QMessageBox::about(this, trx("About tinySA-App"),
+                           QString("<b>tinySA-App %1</b><p>%2</p><p>%3</p>")
+                               .arg(QCoreApplication::applicationVersion(),
+                                    trx("PC software for the tinySA spectrum analyzers."),
+                                    trArgs("GPL-3.0-or-later. Built with Qt {0} and QCustomPlot.", {qVersion()})));
     });
 
     setupMarkers();
@@ -152,7 +157,7 @@ MainWindow::MainWindow(bool simulators, const QString &settingsPath, QWidget *pa
         m_messages << m;
     });
     connect(&m_session, &Session::battery, this, [this](int mV) {
-        m_batteryLabel->setText(QString("Battery %1 V").arg(mV / 1000.0, 0, 'f', 2));
+        m_batteryLabel->setText(trArgs("Battery {0} V", {QString::number(mV / 1000.0, 'f', 2)}));
     });
     connect(&m_session, &Session::traffic, this, [this](bool sent, const QString &text) {
         if (sent && m_sent.size() < 10000)
@@ -247,7 +252,7 @@ void MainWindow::refreshPorts()
     const QString connectedPort = m_session.device().port, trackerPort = m_session.tracker().port;
     if (m_session.isConnected() && !connectedPort.startsWith("sim:") && !names.contains(connectedPort)) {
         m_session.disconnectDevice();  // unplugged; the serial error may come later or never
-        statusBar()->showMessage("tinySA unplugged", 5000);
+        statusBar()->showMessage(trx("tinySA unplugged"), 5000);
     }
     if (m_session.isTrackerConnected() && !trackerPort.startsWith("sim:") && !names.contains(trackerPort))
         m_session.disconnectTracker();
@@ -277,6 +282,7 @@ void MainWindow::refreshPorts()
         if (!keep && !free.isEmpty() && !connected)
             at = combo->findData(free.first());
         combo->setCurrentIndex(std::max(at, 0));
+        retranslateWidgets(combo);  // "Simulated tinySA ..." etc.
     };
     fill(ui->portCombo, m_settings.port, m_session.isConnected(), trackerPort);
     fill(ui->trackerPortCombo, m_settings.trackerPort, m_session.isTrackerConnected(),
@@ -299,8 +305,8 @@ void MainWindow::onConnectClicked(bool checked)
 {
     if (checked) {
         ui->connectButton->setEnabled(false);
-        ui->connectButton->setText(tr("Connecting..."));
-        ui->deviceLabel->setText(tr("Connecting to ") + ui->portCombo->currentText());
+        ui->connectButton->setText(trx("Connecting..."));
+        ui->deviceLabel->setText(trArgs("Connecting to {0}", {ui->portCombo->currentText()}));
         m_session.connectDevice(ui->portCombo->currentData().toString());
     } else {
         m_session.disconnectDevice();
@@ -312,7 +318,7 @@ void MainWindow::onConnected(const DeviceInfo &info)
     m_settings.port = info.port;
     ui->connectButton->setEnabled(true);
     ui->connectButton->setChecked(true);
-    ui->connectButton->setText(tr("Disconnect"));
+    ui->connectButton->setText(trx("Disconnect"));
     ui->portCombo->setEnabled(false);
     ui->deviceLabel->setText(info.title());
     setWindowTitle("tinySA-App - " + info.title());
@@ -329,9 +335,9 @@ void MainWindow::onDisconnected(const QString &reason)
 {
     ui->connectButton->setEnabled(true);
     ui->connectButton->setChecked(false);
-    ui->connectButton->setText(tr("Connect"));
+    ui->connectButton->setText(trx("Connect"));
     ui->portCombo->setEnabled(true);
-    ui->deviceLabel->setText(tr("Not connected"));
+    ui->deviceLabel->setText(trx("Not connected"));
     setWindowTitle("tinySA-App");
     ui->deviceRangeButton->setEnabled(false);
     m_batteryLabel->clear();
@@ -340,7 +346,7 @@ void MainWindow::onDisconnected(const QString &reason)
     ui->analyzerButton->setEnabled(false);
     ui->generatorButton->setEnabled(false);
     ui->firmwareWarningLabel->hide();
-    statusBar()->showMessage(reason, 5000);
+    statusBar()->showMessage(trx(reason), 5000);
     m_messages << reason;
 }
 
@@ -356,6 +362,8 @@ void MainWindow::applyModel(const ModelDesc *m)
     ui->attenCombo->addItem("Auto", -1);
     for (int db = 0; db <= (m ? m->maxAtten : 30); ++db)
         ui->attenCombo->addItem(QString("%1 dB").arg(db), db);
+    retranslateWidgets(ui->rbwCombo);    // the "Auto" entry was just re-added in English
+    retranslateWidgets(ui->attenCombo);
     ui->inputLabel->setVisible(m && m->hasInputMode);
     ui->inputCombo->setVisible(m && m->hasInputMode);
     ui->lnaCheck->setVisible(m && m->hasLna);
@@ -366,9 +374,34 @@ void MainWindow::onScanChanged(int mode)
 {
     const bool on = m_session.isConnected();
     ui->scanButton->setChecked(mode == DeviceLink::Continuous);
-    ui->scanButton->setText(mode == DeviceLink::Continuous ? "Stop" : "Scan");
+    ui->scanButton->setText(mode == DeviceLink::Continuous ? trx("Stop") : trx("Scan"));
     ui->scanButton->setEnabled(on);
     ui->onceButton->setEnabled(on && mode == DeviceLink::Off);
+}
+
+void MainWindow::retranslateDynamic()
+{
+    // Texts that are composed while running are not touched by retranslateWidgets(): it only
+    // re-reads what a widget holds now, and a translated value would become the new "source".
+    // So re-build them from the dictionary here, after a language change.
+    ui->connectButton->setText(m_session.isConnected() ? trx("Disconnect")
+                             : ui->connectButton->isChecked() ? trx("Connecting...") : trx("Connect"));
+    ui->trackerConnectButton->setText(m_session.isTrackerConnected()
+                                          ? trx("Disconnect")
+                                          : (ui->trackerConnectButton->isChecked() ? trx("Connecting...")
+                                                                                  : trx("Connect")));
+    if (!m_session.isConnected() && !ui->connectButton->isChecked())
+        ui->deviceLabel->setText(trx("Not connected"));
+    onScanChanged(m_session.scanMode());
+    retranslateWidgets(ui->portCombo);
+    retranslateWidgets(ui->trackerPortCombo);
+    retranslateWidgets(ui->rbwCombo);
+    retranslateWidgets(ui->attenCombo);
+    if (m_markerModel)
+        m_markerModel->refreshHeaders();
+    showGeneratorStatus();
+    showAverage();
+    showConfig(m_session.config());  // sweep step in the status bar
 }
 
 void MainWindow::onFrame(const SweepFrame &f)
@@ -381,10 +414,10 @@ void MainWindow::onFrame(const SweepFrame &f)
         m_cycleMs = m_cycle.restart();  // sweep-to-sweep time, incl. commands in between
     else
         m_cycle.start();
-    m_sweepsLabel->setText(QString("Sweeps %1").arg(m_sweeps));
+    m_sweepsLabel->setText(trArgs("Sweeps {0}", {QString::number(m_sweeps)}));
     showAverage();
     if (f.seconds > 0)
-        m_rateLabel->setText(QString("%1 points/s").arg(std::lround(f.grid.points / f.seconds)));
+        m_rateLabel->setText(trArgs("{0} points/s", {QString::number(std::lround(f.grid.points / f.seconds))}));
     QString err;
     if (m_recorder.active() && !m_recorder.add(m_session.traces().live(), &err))
         error("Recording stopped: " + err);
@@ -413,8 +446,8 @@ void MainWindow::showConfig(const SweepConfig &c)
     ui->spectrum->setSpan(c.grid.startHz, c.grid.stopHz, c.grid.log);
     auto step = [](double hz) { return formatHz(hz, std::max(1.0, hz / 1000)); };
     m_stepLabel->setText(c.grid.log && c.grid.points > 2  // the first and the last step
-                             ? "Step " + step(c.grid.step()) + " to " + step(c.grid.stepAt(c.grid.points - 2))
-                             : "Step " + step(c.grid.step()));
+                             ? trArgs("Step {0} to {1}", {step(c.grid.step()), step(c.grid.stepAt(c.grid.points - 2))})
+                             : trArgs("Step {0}", {step(c.grid.step())}));
 }
 
 void MainWindow::editConfig(const std::function<void(SweepConfig &)> &change)

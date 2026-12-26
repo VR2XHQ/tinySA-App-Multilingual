@@ -40,6 +40,7 @@ void MainWindow::setupTools()
     connect(m_screen, &ScreenWindow::invertChanged, this, [this](bool on) { m_settings.screenInvert = on; });
 
     m_settingsDialog = new SettingsDialog(this);
+    m_settingsDialog->setObjectName("settingsDialog");
     connect(ui->actionSettings, &QAction::triggered, this, [this] {
         m_settings.track = m_session.track();
         m_settingsDialog->load(m_settings, m_session.device(), m_session.isConnected());
@@ -49,6 +50,7 @@ void MainWindow::setupTools()
         m_settingsDialog->store(m_settings);
         setLanguage(m_settings.language.isEmpty() ? systemLanguage() : languageFromCode(m_settings.language));
         retranslateWidgets(this);
+        retranslateDynamic();
         applyAppearance();
         m_session.setScreenOffWhileScanning(m_settings.screenOffScanning);
         TrackConfig t = m_session.track();

@@ -2,6 +2,7 @@
 // Mouse and wheel handling is in spectrummouse.cpp.
 #include "spectrumview.h"
 #include "units.h"
+#include "i18n.h"
 #include <QInputDialog>
 #include <cmath>
 
@@ -74,7 +75,7 @@ QString LogSiTicker::getTickLabel(double tick, const QLocale &locale, QChar form
 SpectrumView::SpectrumView(QWidget *parent) : QCustomPlot(parent)
 {
     xAxis->setTicker(QSharedPointer<SiTicker>::create());
-    xAxis->setLabel(tr("Frequency (Hz)"));
+    xAxis->setLabel(trx("Frequency (Hz)"));
     for (int i = kTraces - 1; i >= 0; --i) {  // added last = drawn on top: the live trace
         m_graph[i] = addGraph();
         m_graph[i]->setName(kTraceNames[i]);

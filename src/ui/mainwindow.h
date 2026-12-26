@@ -56,6 +56,7 @@ private:
 
     void renderTraces(bool memories);  // TraceSet -> SpectrumView
     void showAverage();                // "Avg 3/16" in the status bar while averaging
+    void retranslateDynamic();         // re-apply the dictionary to texts built at run time
     void setupMemoryButton(int m, QToolButton *b);
     bool saveCsv(const QString &path);
     bool saveImage(const QString &path);

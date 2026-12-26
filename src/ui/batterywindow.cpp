@@ -1,5 +1,6 @@
 #include "batterywindow.h"
 #include "ui_batterywindow.h"
+#include "i18n.h"
 #include <QDateTime>
 #include <QFileDialog>
 
@@ -12,8 +13,8 @@ BatteryWindow::BatteryWindow(QWidget *parent) : QWidget(parent, Qt::Window), ui(
     auto time = QSharedPointer<QCPAxisTickerDateTime>::create();
     time->setDateTimeFormat("hh:mm");
     p->xAxis->setTicker(time);
-    p->xAxis->setLabel(tr("Time"));
-    p->yAxis->setLabel(tr("Battery (V)"));
+    p->xAxis->setLabel(trx("Time"));
+    p->yAxis->setLabel(trx("Battery (V)"));
     p->yAxis->setRange(3.0, 4.3);
     const double now = QDateTime::currentMSecsSinceEpoch() / 1000.0;
     p->xAxis->setRange(now, now + 600);
@@ -60,15 +61,15 @@ void BatteryWindow::addSample(int mV)
     const QCPRange x = g->getKeyRange(found);
     p->yAxis->setRange(std::min(3.0, y.lower - 0.05), std::max(4.3, y.upper + 0.05));
     p->xAxis->setRange(x.lower, std::max(x.upper, x.lower + 600));  // at least 10 minutes
-    ui->batteryReadout->setText(QString("%1 V   (min %2 V, max %3 V, %4 readings)")
-                                    .arg(mV / 1000.0, 0, 'f', 3).arg(y.lower, 0, 'f', 3)
-                                    .arg(y.upper, 0, 'f', 3).arg(g->dataCount()));
+    ui->batteryReadout->setText(trArgs("{0} V   (min {1} V, max {2} V, {3} readings)",
+                                       {QString::number(mV / 1000.0, 'f', 3), QString::number(y.lower, 'f', 3),
+                                        QString::number(y.upper, 'f', 3), QString::number(g->dataCount())}));
     p->replot(QCustomPlot::rpQueuedReplot);
 }
 
 void BatteryWindow::clear()
 {
     ui->batteryPlot->graph(0)->data()->clear();
-    ui->batteryReadout->setText(tr("Cleared"));
+    ui->batteryReadout->setText(trx("Cleared"));
     ui->batteryPlot->replot();
 }

@@ -1,0 +1,12 @@
+do connect sim:ultra
+waitfor connected == 1
+click onceButton
+waitfor sweeps >= 1
+shot zh_main.png
+click actionSettings
+shotw settingsDialog zh_settings.png
+click settingsOk
+click actionScreen
+shotw screenWindow zh_screen.png
+click actionConsole
+shotw consoleWindow zh_console.png

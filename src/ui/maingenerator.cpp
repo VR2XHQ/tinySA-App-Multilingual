@@ -3,6 +3,7 @@
 // and graph, as the unit's own screen does in output mode.
 #include "mainwindow.h"
 #include "generatorpanel.h"
+#include "i18n.h"
 #include "ui_mainwindow.h"
 #include <QLabel>
 #include <QShortcut>
@@ -55,7 +56,7 @@ void MainWindow::showActivity(int activity)
 
 void MainWindow::showGeneratorStatus()
 {
-    m_genLabel->setText(tr("Generator · ") + ui->generatorPanel->statusText());
+    m_genLabel->setText(trArgs("Generator · {0}", {ui->generatorPanel->statusText()}));
 }
 
 void MainWindow::escape()

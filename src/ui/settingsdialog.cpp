@@ -113,6 +113,7 @@ void SettingsDialog::load(const AppSettings &s, const DeviceInfo &info, bool con
             break;
         }
     }
+    retranslateWidgets(this);  // labels and combo entries just filled in
 }
 
 void SettingsDialog::store(AppSettings &s) const

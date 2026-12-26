@@ -3,6 +3,12 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QComboBox>
+#include <QSpinBox>
+#include <QCoreApplication>
+#include <QDir>
+#include <QLibraryInfo>
+#include <QTranslator>
+#include <QDebug>
 #include <QDockWidget>
 #include <QGroupBox>
 #include <QLabel>
@@ -143,6 +149,28 @@ Lang language()
 void setLanguage(Lang lang)
 {
     g_lang = lang;
+    // Qt's own strings (OK/Cancel, file dialogs, line-edit menus) come from qtbase_<code>.qm.
+    // Keep one translator alive and swap the language on every call.
+    static QTranslator qtBase;
+    QCoreApplication::removeTranslator(&qtBase);
+    if (lang == Lang::En)
+        return;
+    // Qt names its files by locale, not by our short code: zh -> zh_CN, pt -> pt_BR.
+    QString code = languageCode(lang);
+    if (code == QLatin1String("zh"))
+        code = QStringLiteral("zh_CN");
+    else if (code == QLatin1String("pt"))
+        code = QStringLiteral("pt_BR");
+    const QString name = QStringLiteral("qtbase_") + code;
+    const QStringList dirs{
+        QLibraryInfo::path(QLibraryInfo::TranslationsPath),
+        QCoreApplication::applicationDirPath() + QStringLiteral("/translations"),
+    };
+    for (const QString &dir : dirs)
+        if (qtBase.load(name, dir)) {
+            QCoreApplication::installTranslator(&qtBase);
+            return;
+        }
 }
 
 QString languageCode(Lang lang)
@@ -247,11 +275,34 @@ void retranslateWidgets(QWidget *root)
             if (c->itemText(i) != want)
                 c->setItemText(i, want);
         }
+        // A combo can also show a word while it is empty ("No tinySA in DFU mode found").
+        const QString ph = c->placeholderText();
+        if (ph.isEmpty())
+            return;
+        QString enPh = c->property("enPlaceholder").toString();
+        const QString appliedPh = c->property("appliedPlaceholder").toString();
+        if (enPh.isEmpty() || (ph != enPh && !appliedPh.isEmpty() && ph != appliedPh)) {
+            enPh = ph;
+            c->setProperty("enPlaceholder", ph);
+        }
+        const QString wantPh = translated(enPh);
+        if (ph != wantPh)
+            c->setPlaceholderText(wantPh);
+        c->setProperty("appliedPlaceholder", wantPh);
     };
     for (QComboBox *c : root->findChildren<QComboBox *>())
         translateCombo(c);
     for (QLineEdit *e : root->findChildren<QLineEdit *>())
         applyPlaceholder(e);
+    // A spin box can show a word for its minimum ("Auto"): remember it like any other text.
+    for (QSpinBox *sb : root->findChildren<QSpinBox *>()) {
+        const QString en = sb->property("enSpecial").toString();
+        if (en.isEmpty())
+            sb->setProperty("enSpecial", sb->specialValueText());
+        const QString want = translated(sb->property("enSpecial").toString());
+        if (sb->specialValueText() != want)
+            sb->setSpecialValueText(want);
+    }
     for (QTableWidget *t : root->findChildren<QTableWidget *>()) {
         for (int col = 0; col < t->columnCount(); ++col) {
             if (QTableWidgetItem *h = t->horizontalHeaderItem(col)) {

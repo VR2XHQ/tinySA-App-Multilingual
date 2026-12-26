@@ -1,6 +1,7 @@
 // MainWindow: traces on the graph, memories, CSV/image files and recording.
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
+#include "i18n.h"
 #include <QClipboard>
 #include <QDateTime>
 #include <QDir>
@@ -24,32 +25,32 @@ void MainWindow::showAverage()
 {
     const TraceSet &t = m_session.traces();
     m_avgLabel->setVisible(t.average() > 1 && m_session.activity() == DeviceLink::Analyzer);
-    m_avgLabel->setText(QString("Avg %1/%2").arg(t.averaged()).arg(t.average()));
+    m_avgLabel->setText(trArgs("Avg {0}/{1}", {QString::number(t.averaged()), QString::number(t.average())}));
 }
 
 void MainWindow::setupMemoryButton(int m, QToolButton *b)
 {
     connect(b, &QToolButton::toggled, this, [this, m](bool on) { ui->spectrum->setShown(m + 1, on); });
     auto *menu = new QMenu(b);
-    menu->addAction(tr("Store live trace"), this, [this, m, b] {
+    menu->addAction(trx("Store live trace"), this, [this, m, b] {
         m_session.traces().store(m);
         renderTraces(true);
         b->setChecked(true);
     });
-    menu->addAction(tr("Load CSV..."), this, [this, m, b] {
+    menu->addAction(trx("Load CSV..."), this, [this, m, b] {
         const QString path = QFileDialog::getOpenFileName(this, b->text() + " - load", m_settings.recordFolder,
                                                           "CSV files (*.csv);;All files (*)");
         if (!path.isEmpty() && loadMemory(m, path))
             b->setChecked(true);
     });
-    menu->addAction(tr("Save CSV..."), this, [this, m, b] {
+    menu->addAction(trx("Save CSV..."), this, [this, m, b] {
         const QString path = QFileDialog::getSaveFileName(this, b->text() + " - save", m_settings.recordFolder,
                                                           "CSV files (*.csv)");
         QString err;
         if (!path.isEmpty() && !writeTraceCsv(path, m_session.traces().memory(m), m_settings.csv, &err, b->text()))
             error("Cannot save " + path + ": " + err);
     });
-    menu->addAction(tr("Clear"), this, [this, m, b] {
+    menu->addAction(trx("Clear"), this, [this, m, b] {
         m_session.traces().setMemory(m, {});
         renderTraces(true);
         b->setChecked(false);
@@ -94,7 +95,7 @@ bool MainWindow::saveImage(const QString &path)
     const QImage img = ui->spectrum->image(imageHeader());
     if (path == "clipboard:") {
         QGuiApplication::clipboard()->setImage(img);
-        statusBar()->showMessage("Graph copied to the clipboard", 3000);
+        statusBar()->showMessage(trx("Graph copied to the clipboard"), 3000);
         return true;
     }
     QString file = path;
@@ -142,7 +143,7 @@ void MainWindow::setRecording(bool on)
         error("Cannot record: " + err);
         on = false;
     } else if (on) {
-        statusBar()->showMessage("Recording to " + m_recorder.folder(), 5000);
+        statusBar()->showMessage(trArgs("Recording to {0}", {m_recorder.folder()}), 5000);
     } else {
         m_recorder.stop();
     }

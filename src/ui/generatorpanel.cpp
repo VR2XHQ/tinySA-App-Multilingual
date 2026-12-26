@@ -1,5 +1,6 @@
 #include "generatorpanel.h"
 #include "ui_generatorpanel.h"
+#include "i18n.h"
 #include <QButtonGroup>
 #include <QKeyEvent>
 #include <QSignalBlocker>
@@ -8,6 +9,12 @@
 
 
 static QString dbm(double v) { return QString::number(v, 'f', 1).replace('-', QChar(0x2212)) + " dBm"; }
+
+// RF state shown on the generator's big button and in the status line.
+static QString rfStateText(const std::optional<bool> &on)
+{
+    return !on ? trx("RF ?") : *on ? trx("RF ON") : trx("RF OFF");
+}
 
 GeneratorPanel::GeneratorPanel(QWidget *parent)
     : QWidget(parent), ui(new Ui::GeneratorPanel), m_types(new QButtonGroup(this))
@@ -141,13 +148,24 @@ void GeneratorPanel::setDevice(const DeviceInfo *d)
     {
         QSignalBlocker block(ui->pathCombo);
         ui->pathCombo->clear();
-        if (g && g->hasMixer) {  // the unit's own words: "Highest accuracy, max 5.4GHz"
-            for (const UltraOutput &o : ultraOutputs(m_device))
-                ui->pathCombo->addItem(o.text, o.key);
+        // The combo is narrow, so the limit is written short: "5.37 GHz" -> "5.37G".
+        const auto compact = [](QString hz) {
+            return hz.replace(QStringLiteral(" GHz"), QStringLiteral("G"))
+                     .replace(QStringLiteral(" MHz"), QStringLiteral("M"))
+                     .replace(QStringLiteral(" kHz"), QStringLiteral("k"));
+        };
+        if (g && g->hasMixer) {  // the unit's own words: "Accurate, max 5.4 GHz"
+            for (const UltraOutput &o : ultraOutputs(m_device)) {
+                QString text = o.text;
+                const int at = text.indexOf(QStringLiteral(", max "));
+                if (at > 0)
+                    text = trArgs("{0}, max {1}", {trx(text.left(at)), compact(text.mid(at + 6))});
+                ui->pathCombo->addItem(text, o.key);
+            }
         } else if (g) {
-            ui->pathCombo->addItem("LOW port, max " + formatHz(g->maxHz, 1e6), "low");
+            ui->pathCombo->addItem(trArgs("LOW port, max {0}", {compact(formatHz(g->maxHz, 1e6))}), "low");
             if (g->highMaxHz > 0)
-                ui->pathCombo->addItem(QString("HIGH port, %1 - %2").arg(formatHz(g->highMinHz, 1e6), formatHz(g->highMaxHz, 1e6)),
+                ui->pathCombo->addItem(trArgs("HIGH port, {0} - {1}", {compact(formatHz(g->highMinHz, 1e6)), compact(formatHz(g->highMaxHz, 1e6))}),
                                        "high");
         }
     }
@@ -188,7 +206,7 @@ void GeneratorPanel::showConfig(const GenConfig &c)
     ui->levelMaxLabel->setText(dbm(l.maxDbm));
 
     ui->rfButton->setChecked(c.on.value_or(false));
-    ui->rfButton->setText(!c.on ? "RF ?" : *c.on ? "RF ON" : "RF OFF");
+    ui->rfButton->setText(rfStateText(c.on));
     ui->rfButton->setProperty("state", !c.on ? "unknown" : *c.on ? "on" : "off");
     ui->rfButton->style()->unpolish(ui->rfButton);  // the style sheet follows the property
     ui->rfButton->style()->polish(ui->rfButton);
@@ -196,7 +214,14 @@ void GeneratorPanel::showConfig(const GenConfig &c)
     const QString path = g && g->hasMixer ? ultraOutputKey(c.mixer, c.harmonic) : c.path == GenPath::High ? "high" : "low";
     ui->pathCombo->setCurrentIndex(std::max(0, ui->pathCombo->findData(path)));
     const QString signal = outputPathText(c, m_device);
-    ui->pathInfoLabel->setText(signal.isEmpty() ? QString(QChar(0x2014)) : signal);
+    if (signal.isEmpty()) {
+        ui->pathInfoLabel->setText(QString(QChar(0x2014)));
+    } else {  // "Sine, Square wave": translate each part
+        QStringList parts;
+        for (const QString &part : signal.split(QStringLiteral(", ")))
+            parts << trx(part);
+        ui->pathInfoLabel->setText(parts.join(trx(", ")));
+    }
     ui->extGainSpin->setValue(c.extGainDb);
     showSignal(c, g);
 }
@@ -226,13 +251,15 @@ void GeneratorPanel::showSignal(const GenConfig &c, const GenDesc *g)
     ui->burstCountSpin->setValue(c.burstCount);
     const QString duty = QString::number(100 * c.burstOnS / c.burstPeriodS, 'g', 3);
     ui->burstInfoLabel->setText(
-        !burstPossible(c) ? QString("<span style=\"color:#d35400\">No burst above 1.13 GHz with Path Cleanest: "
-                                    "choose Accurate</span>")
-        : c.burstCount == 0 ? QString("On %1 of every %2 (%3 %), continuously")
-                                  .arg(formatSeconds(c.burstOnS), formatSeconds(c.burstPeriodS), duty)
-                            : QString("%1 bursts of %2 every %3, after each Start burst")
-                                  .arg(c.burstCount).arg(formatSeconds(c.burstOnS), formatSeconds(c.burstPeriodS)));
-    ui->burstTriggerButton->setText(c.burstCount == 0 ? "Restart burst" : "Start burst");
+        !burstPossible(c) ? QString("<span style=\"color:#d35400\">")
+                                + trx("No burst above 1.13 GHz with Path Cleanest: choose Accurate")
+                                + QStringLiteral("</span>")
+        : c.burstCount == 0 ? trArgs("On {0} of every {1} ({2} %), continuously",
+                                     {formatSeconds(c.burstOnS), formatSeconds(c.burstPeriodS), duty})
+                            : trArgs("{0} bursts of {1} every {2}, after each Start burst",
+                                     {QString::number(c.burstCount), formatSeconds(c.burstOnS),
+                                      formatSeconds(c.burstPeriodS)}));
+    ui->burstTriggerButton->setText(c.burstCount == 0 ? trx("Restart burst") : trx("Start burst"));
     // sweep: around the frequency above
     ui->sweepStartEdit->setText(formatMHz(c.freqHz - c.spanHz / 2));
     ui->sweepStopEdit->setText(formatMHz(c.freqHz + c.spanHz / 2));
@@ -241,7 +268,7 @@ void GeneratorPanel::showSignal(const GenConfig &c, const GenDesc *g)
     ui->levelChangeSpin->setValue(c.levelChangeDb);
     ui->levelChangeSpin->setEnabled(!high);
     ui->sweepInfoLabel->setText(c.levelChangeDb != 0 && !high
-                                    ? QString("Level %1 to %2").arg(dbm(c.levelDbm), dbm(c.levelDbm + c.levelChangeDb))
+                                    ? trArgs("Level {0} to {1}", {dbm(c.levelDbm), dbm(c.levelDbm + c.levelChangeDb)})
                                     : QString());
     // modulation: what this model can adjust
     const bool adjustable = g && g->adjustableModulation;
@@ -263,29 +290,30 @@ void GeneratorPanel::showSignal(const GenConfig &c, const GenDesc *g)
     auto khz = [](int hz) { return QString::number(hz / 1000.0, 'g', 3) + " kHz"; };
     QString fmInfo;
     if (const auto tone = ctcssTone(c))
-        fmInfo = QString("Adds %1 Hz at %2 deviation, %3 Hz at %4")
-                     .arg(tone->toneHz).arg(khz(tone->toneDevHz)).arg(c.modHz).arg(khz(tone->rateDevHz));
+        fmInfo = trArgs("Adds {0} Hz at {1} deviation, {2} Hz at {3}",
+                        {QString::number(tone->toneHz), khz(tone->toneDevHz),
+                         QString::number(c.modHz), khz(tone->rateDevHz)});
     else if (fm && c.ctcss == true)
-        fmInfo = "1 kHz tone only below 255 Hz";
+        fmInfo = trx("1 kHz tone only below 255 Hz");
     else if (fm && !c.ctcss && ctcssRate && m_device.firmware() >= 1004220)  // the tone, but no command
-        fmInfo = "Below 255 Hz the tinySA adds a 1 kHz tone if CTCSS + 1 kHz is on in its MODULATION menu";
-    ui->modInfoLabel->setText(t == GenType::AM && !adjustable ? "Depth about 30 %"
-                              : t == GenType::NFM            ? "Deviation 3 kHz"
-                              : t == GenType::WFM            ? "Deviation 75 kHz"
-                              : t == GenType::External       ? "Modulation from the external input"
+        fmInfo = trx("Below 255 Hz the tinySA adds a 1 kHz tone if CTCSS + 1 kHz is on in its MODULATION menu");
+    ui->modInfoLabel->setText(t == GenType::AM && !adjustable ? trx("Depth about 30 %")
+                              : t == GenType::NFM            ? trx("Deviation 3 kHz")
+                              : t == GenType::WFM            ? trx("Deviation 75 kHz")
+                              : t == GenType::External       ? trx("Modulation from the external input")
                                                              : fmInfo);
 }
 
 QString GeneratorPanel::statusText() const
 {
     const GenConfig &c = m_config;
-    QString s = !c.on ? "RF ?" : *c.on ? "RF ON" : "RF OFF";
+    QString s = rfStateText(c.on);
     s += " · " + formatMHz(c.freqHz) + " MHz";
     if (c.levelKnown)
         s += " · " + dbm(c.levelDbm);
     if (c.type && *c.type != GenType::CW)
-        s += " · " + genTypeName(*c.type);
+        s += " · " + trx(genTypeName(*c.type));
     if (const auto tone = ctcssTone(c))
-        s += QString(" + %1 Hz tone").arg(tone->toneHz);
+        s += trArgs(" + {0} Hz tone", {QString::number(tone->toneHz)});
     return s;
 }

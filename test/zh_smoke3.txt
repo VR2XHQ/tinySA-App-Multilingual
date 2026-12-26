@@ -1,0 +1,15 @@
+do connect sim:ultra
+waitfor connected == 1
+click onceButton
+waitfor sweeps >= 1
+click generatorButton
+shot zh_gen_cw.png
+click burstButton
+shot zh_gen_burst.png
+click amButton
+shot zh_gen_am.png
+click sweepButton
+shot zh_gen_sweep.png
+click analyzerButton
+click actionFirmware
+shotw firmwareDialog zh_firmware.png
